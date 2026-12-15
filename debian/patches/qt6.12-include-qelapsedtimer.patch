@@ -1,0 +1,31 @@
+Description: Include QElapsedTimer in the terminal paint path
+Qt 6.12 no longer provides a transitive QElapsedTimer declaration here.
+Include the header directly so terminalview.cpp compiles.
+Forwarded: not-needed
+Author: lichenggang <lichenggang@uniontech.com>
+Last-Update: 2026-12-15
+---
+diff --git a/src/libs/solutions/terminal/terminalview.cpp b/src/libs/solutions/terminal/terminalview.cpp
+index c5e72b9f3..d8b72b670 100644
+--- a/src/libs/solutions/terminal/terminalview.cpp
++++ b/src/libs/solutions/terminal/terminalview.cpp
+@@ -12,6 +12,7 @@
+ #include <QClipboard>
+ #include <QDesktopServices>
+ #include <QDeadlineTimer>
++#include <QElapsedTimer>
+ #include <QGlyphRun>
+ #include <QLoggingCategory>
+ #include <QMenu>
+diff --git a/src/libs/solutions/tasking/qprocesstask.cpp b/src/libs/solutions/tasking/qprocesstask.cpp
+index b0a61986a..edc3ebc6a 100644
+--- a/src/libs/solutions/tasking/qprocesstask.cpp
++++ b/src/libs/solutions/tasking/qprocesstask.cpp
+@@ -6,6 +6,7 @@
+ 
+ #include <QtCore/QCoreApplication>
+ #include <QtCore/QDebug>
++#include <QtCore/QElapsedTimer>
+ #include <QtCore/QMutex>
+ #include <QtCore/QThread>
+ #include <QtCore/QTimer>
