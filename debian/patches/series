@@ -5,3 +5,4 @@ debian_paths.diff
 qt6.12-find-qml-private.patch
 qt6.12-include-qelapsedtimer.patch
 qt6.12-private-api-updates.patch
+qt6.12-qfile-copy-lambda.patch
