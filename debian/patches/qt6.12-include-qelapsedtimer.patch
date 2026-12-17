@@ -1,13 +1,16 @@
 Description: Include QElapsedTimer where Qt 6.12 dropped the transitive one
 Qt 6.12 headers no longer provide a transitive QElapsedTimer declaration,
-so include the header directly in terminalview.cpp, qprocesstask.cpp and
-gocmdbridge's bridgedfileaccess.cpp to keep them compiling.
+so include the header directly in every file that uses the type without
+including it: terminalview.cpp, qprocesstask.cpp, gocmdbridge's
+bridgedfileaccess.cpp, texteditor's syntaxhighlighter.cpp, and the
+clangcodemodel/clangtools/projectexplorer/qmldesigner/mesonprojectmanager/
+autotest/cppeditor files that are compiled later in the build.
 Forwarded: not-needed
 Author: lichenggang <lichenggang@uniontech.com>
 Last-Update: 2026-12-17
 ---
 diff --git a/src/libs/gocmdbridge/client/bridgedfileaccess.cpp b/src/libs/gocmdbridge/client/bridgedfileaccess.cpp
-index 17d3b99fd..0b16169db 100644
+index 17d3b99f..0b16169d 100644
 --- a/src/libs/gocmdbridge/client/bridgedfileaccess.cpp
 +++ b/src/libs/gocmdbridge/client/bridgedfileaccess.cpp
 @@ -7,6 +7,7 @@
@@ -18,20 +21,8 @@ index 17d3b99fd..0b16169db 100644
  #include <QLoggingCategory>
  
  Q_LOGGING_CATEGORY(faLog, "qtc.cmdbridge.fileaccess", QtWarningMsg);
-diff --git a/src/libs/solutions/terminal/terminalview.cpp b/src/libs/solutions/terminal/terminalview.cpp
-index c5e72b9f3..d8b72b670 100644
---- a/src/libs/solutions/terminal/terminalview.cpp
-+++ b/src/libs/solutions/terminal/terminalview.cpp
-@@ -12,6 +12,7 @@
- #include <QClipboard>
- #include <QDesktopServices>
- #include <QDeadlineTimer>
-+#include <QElapsedTimer>
- #include <QGlyphRun>
- #include <QLoggingCategory>
- #include <QMenu>
 diff --git a/src/libs/solutions/tasking/qprocesstask.cpp b/src/libs/solutions/tasking/qprocesstask.cpp
-index b0a61986a..edc3ebc6a 100644
+index b0a61986..edc3ebc6 100644
 --- a/src/libs/solutions/tasking/qprocesstask.cpp
 +++ b/src/libs/solutions/tasking/qprocesstask.cpp
 @@ -6,6 +6,7 @@
@@ -42,3 +33,136 @@ index b0a61986a..edc3ebc6a 100644
  #include <QtCore/QMutex>
  #include <QtCore/QThread>
  #include <QtCore/QTimer>
+diff --git a/src/libs/solutions/terminal/terminalview.cpp b/src/libs/solutions/terminal/terminalview.cpp
+index c5e72b9f..d8b72b67 100644
+--- a/src/libs/solutions/terminal/terminalview.cpp
++++ b/src/libs/solutions/terminal/terminalview.cpp
+@@ -12,6 +12,7 @@
+ #include <QClipboard>
+ #include <QDesktopServices>
+ #include <QDeadlineTimer>
++#include <QElapsedTimer>
+ #include <QGlyphRun>
+ #include <QLoggingCategory>
+ #include <QMenu>
+diff --git a/src/plugins/autotest/testcodeparser.h b/src/plugins/autotest/testcodeparser.h
+index e6963edd..44a5ebef 100644
+--- a/src/plugins/autotest/testcodeparser.h
++++ b/src/plugins/autotest/testcodeparser.h
+@@ -12,6 +12,7 @@
+ #include <utils/futuresynchronizer.h>
+ #include <utils/id.h>
+ 
++#include <QElapsedTimer>
+ #include <QObject>
+ #include <QTimer>
+ 
+diff --git a/src/plugins/clangcodemodel/clangdcompletion.cpp b/src/plugins/clangcodemodel/clangdcompletion.cpp
+index c485cef8..6ba1303c 100644
+--- a/src/plugins/clangcodemodel/clangdcompletion.cpp
++++ b/src/plugins/clangcodemodel/clangdcompletion.cpp
+@@ -33,6 +33,8 @@
+ #include <utils/mimeconstants.h>
+ #include <utils/utilsicons.h>
+ 
++#include <QElapsedTimer>
++
+ using namespace CppEditor;
+ using namespace CPlusPlus;
+ using namespace LanguageClient;
+diff --git a/src/plugins/clangtools/clangtool.cpp b/src/plugins/clangtools/clangtool.cpp
+index de78f285..9bce6086 100644
+--- a/src/plugins/clangtools/clangtool.cpp
++++ b/src/plugins/clangtools/clangtool.cpp
+@@ -54,6 +54,7 @@
+ #include <utils/temporarydirectory.h>
+ #include <utils/utilsicons.h>
+ 
++#include <QElapsedTimer>
+ #include <QAction>
+ #include <QCheckBox>
+ #include <QDesktopServices>
+diff --git a/src/plugins/cppeditor/cppindexingsupport.cpp b/src/plugins/cppeditor/cppindexingsupport.cpp
+index a7acfc54..b11ed45d 100644
+--- a/src/plugins/cppeditor/cppindexingsupport.cpp
++++ b/src/plugins/cppeditor/cppindexingsupport.cpp
+@@ -21,6 +21,7 @@
+ #include <utils/stringutils.h>
+ #include <utils/temporarydirectory.h>
+ 
++#include <QElapsedTimer>
+ #include <QLoggingCategory>
+ #include <QRegularExpression>
+ 
+diff --git a/src/plugins/mesonprojectmanager/mesonprojectparser.h b/src/plugins/mesonprojectmanager/mesonprojectparser.h
+index 5bcd03d6..86bce7b2 100644
+--- a/src/plugins/mesonprojectmanager/mesonprojectparser.h
++++ b/src/plugins/mesonprojectmanager/mesonprojectparser.h
+@@ -15,6 +15,7 @@
+ 
+ #include <utils/processinterface.h>
+ 
++#include <QElapsedTimer>
+ #include <QFuture>
+ #include <QQueue>
+ 
+diff --git a/src/plugins/projectexplorer/kitmanager.cpp b/src/plugins/projectexplorer/kitmanager.cpp
+index dcd658ec..b55f2f73 100644
+--- a/src/plugins/projectexplorer/kitmanager.cpp
++++ b/src/plugins/projectexplorer/kitmanager.cpp
+@@ -31,6 +31,7 @@
+ 
+ #include <nanotrace/nanotrace.h>
+ 
++#include <QElapsedTimer>
+ #include <QHash>
+ 
+ #include <optional>
+diff --git a/src/plugins/projectexplorer/workspaceproject.cpp b/src/plugins/projectexplorer/workspaceproject.cpp
+index abab09c8..8feebe94 100644
+--- a/src/plugins/projectexplorer/workspaceproject.cpp
++++ b/src/plugins/projectexplorer/workspaceproject.cpp
+@@ -28,6 +28,7 @@
+ #include <utils/fileutils.h>
+ #include <utils/stringutils.h>
+ 
++#include <QElapsedTimer>
+ #include <QJsonArray>
+ #include <QJsonDocument>
+ #include <QJsonObject>
+diff --git a/src/plugins/qmldesigner/components/propertyeditor/propertyeditorqmlbackend.cpp b/src/plugins/qmldesigner/components/propertyeditor/propertyeditorqmlbackend.cpp
+index 047e7804..82c4fd6e 100644
+--- a/src/plugins/qmldesigner/components/propertyeditor/propertyeditorqmlbackend.cpp
++++ b/src/plugins/qmldesigner/components/propertyeditor/propertyeditorqmlbackend.cpp
+@@ -32,6 +32,7 @@
+ #include <utils/qtcassert.h>
+ #include <utils/smallstring.h>
+ 
++#include <QElapsedTimer>
+ #include <QApplication>
+ #include <QDir>
+ #include <QFileInfo>
+diff --git a/src/plugins/qmldesigner/qmldesignerplugin.cpp b/src/plugins/qmldesigner/qmldesignerplugin.cpp
+index 61dfb8ad..311eb1ea 100644
+--- a/src/plugins/qmldesigner/qmldesignerplugin.cpp
++++ b/src/plugins/qmldesigner/qmldesignerplugin.cpp
+@@ -75,6 +75,7 @@
+ #include <utils/uniqueobjectptr.h>
+ 
+ #include <qplugin.h>
++#include <QElapsedTimer>
+ #include <QAction>
+ #include <QApplication>
+ #include <QDebug>
+diff --git a/src/plugins/texteditor/syntaxhighlighter.cpp b/src/plugins/texteditor/syntaxhighlighter.cpp
+index 5e1d8c67..8018b374 100644
+--- a/src/plugins/texteditor/syntaxhighlighter.cpp
++++ b/src/plugins/texteditor/syntaxhighlighter.cpp
+@@ -9,6 +9,7 @@
+ #include <utils/algorithm.h>
+ #include <utils/qtcassert.h>
+ 
++#include <QElapsedTimer>
+ #include <QPointer>
+ #include <QTextDocument>
+ #include <QThread>

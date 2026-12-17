@@ -1,0 +1,29 @@
+Description: Replace QFile::copy static_cast with lambdas for Qt 6.12
+Qt 6.12 removed the two-argument QFile::copy(const QString&, const QString&)
+overload (QT_CORE_REMOVED_SINCE(6, 12); it is replaced by a variant taking
+std::optional<Permissions> with a default argument), so taking its address
+through static_cast<bool(*)(const QString &, const QString &)> no longer
+resolves. Replace both casts (link/copy) with lambdas, which compile
+unchanged on the Qt 6.8 baseline and Qt 6.12.
+Forwarded: not-needed
+Author: pengfeixx <xiepengfei@uniontech.com>
+Last-Update: 2026-12-17
+---
+diff --git a/src/plugins/texteditor/highlightersettingspage.cpp b/src/plugins/texteditor/highlightersettingspage.cpp
+index 1326e73c..919121f9 100644
+--- a/src/plugins/texteditor/highlightersettingspage.cpp
++++ b/src/plugins/texteditor/highlightersettingspage.cpp
+@@ -42,9 +42,11 @@ public:
+     {
+         QDir userDefinitionPath(m_settings.definitionFilesPath().toUrlishString());
+         if (userDefinitionPath.mkdir("syntax")) {
++            // Qt 6.12 移除了两参数的 QFile::copy(const QString&, const QString&) 重载，
++            // 改为对取地址做显式 static_cast 的写法不再可用；lambda 在新旧 Qt 下均适用
+             const auto link = Utils::HostOsInfo::isAnyUnixHost()
+-                                  ? static_cast<bool(*)(const QString &, const QString &)>(&QFile::link)
+-                                  : static_cast<bool(*)(const QString &, const QString &)>(&QFile::copy);
++                                  ? [](const QString &source, const QString &target) { return QFile::link(source, target); }
++                                  : [](const QString &source, const QString &target) { return QFile::copy(source, target); };
+
+             for (const QFileInfo &file : userDefinitionPath.entryInfoList({"*.xml"}, QDir::Files))
+                 link(file.filePath(), file.absolutePath() + "/syntax/" + file.fileName());
