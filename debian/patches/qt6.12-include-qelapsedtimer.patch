@@ -42,3 +42,123 @@ index b0a61986a..edc3ebc6a 100644
  #include <QtCore/QMutex>
  #include <QtCore/QThread>
  #include <QtCore/QTimer>
+diff --git a/src/plugins/autotest/testcodeparser.h b/src/plugins/autotest/testcodeparser.h
+index e6963edd3..7e32586f7 100644
+--- a/src/plugins/autotest/testcodeparser.h
++++ b/src/plugins/autotest/testcodeparser.h
+@@ -4,6 +4,7 @@
+ #pragma once
+ 
+ #include "itestparser.h"
++#include <QElapsedTimer>
+ 
+ #include <qmljs/qmljsdocument.h>
+ 
+diff --git a/src/plugins/clangcodemodel/clangdcompletion.cpp b/src/plugins/clangcodemodel/clangdcompletion.cpp
+index c485cef86..6e1de1acc 100644
+--- a/src/plugins/clangcodemodel/clangdcompletion.cpp
++++ b/src/plugins/clangcodemodel/clangdcompletion.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+ 
+ #include "clangdcompletion.h"
++#include <QElapsedTimer>
+ 
+ #include "clangcodemodeltr.h"
+ #include "clangcompletioncontextanalyzer.h"
+diff --git a/src/plugins/clangtools/clangtool.cpp b/src/plugins/clangtools/clangtool.cpp
+index de78f285c..74b65f8e5 100644
+--- a/src/plugins/clangtools/clangtool.cpp
++++ b/src/plugins/clangtools/clangtool.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+ 
+ #include "clangtool.h"
++#include <QElapsedTimer>
+ 
+ #include "clangselectablefilesdialog.h"
+ #include "clangtoolrunner.h"
+diff --git a/src/plugins/cppeditor/cppindexingsupport.cpp b/src/plugins/cppeditor/cppindexingsupport.cpp
+index a7acfc54b..8430c0e7a 100644
+--- a/src/plugins/cppeditor/cppindexingsupport.cpp
++++ b/src/plugins/cppeditor/cppindexingsupport.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+ 
+ #include "cppindexingsupport.h"
++#include <QElapsedTimer>
+ 
+ #include "builtineditordocumentparser.h"
+ #include "cppchecksymbols.h"
+diff --git a/src/plugins/mesonprojectmanager/mesonprojectparser.h b/src/plugins/mesonprojectmanager/mesonprojectparser.h
+index 5bcd03d60..b1e41ef1f 100644
+--- a/src/plugins/mesonprojectmanager/mesonprojectparser.h
++++ b/src/plugins/mesonprojectmanager/mesonprojectparser.h
+@@ -4,6 +4,7 @@
+ #pragma once
+ 
+ #include "kitdata.h"
++#include <QElapsedTimer>
+ #include "mesoninfoparser.h"
+ #include "mesonoutputparser.h"
+ #include "mesonprojectnodes.h"
+diff --git a/src/plugins/projectexplorer/kitmanager.cpp b/src/plugins/projectexplorer/kitmanager.cpp
+index dcd658ec1..52af62498 100644
+--- a/src/plugins/projectexplorer/kitmanager.cpp
++++ b/src/plugins/projectexplorer/kitmanager.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+ 
+ #include "kitmanager.h"
++#include <QElapsedTimer>
+ 
+ #include "abi.h"
+ #include "devicesupport/devicekitaspects.h"
+diff --git a/src/plugins/projectexplorer/workspaceproject.cpp b/src/plugins/projectexplorer/workspaceproject.cpp
+index abab09c87..1ac1accf8 100644
+--- a/src/plugins/projectexplorer/workspaceproject.cpp
++++ b/src/plugins/projectexplorer/workspaceproject.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+ 
+ #include "workspaceproject.h"
++#include <QElapsedTimer>
+ 
+ #include "buildconfiguration.h"
+ #include "buildinfo.h"
+diff --git a/src/plugins/qmldesigner/components/propertyeditor/propertyeditorqmlbackend.cpp b/src/plugins/qmldesigner/components/propertyeditor/propertyeditorqmlbackend.cpp
+index 047e78045..8b72ffed5 100644
+--- a/src/plugins/qmldesigner/components/propertyeditor/propertyeditorqmlbackend.cpp
++++ b/src/plugins/qmldesigner/components/propertyeditor/propertyeditorqmlbackend.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+ 
+ #include "propertyeditorqmlbackend.h"
++#include <QElapsedTimer>
+ 
+ #include "propertyeditortransaction.h"
+ #include "propertyeditorutils.h"
+diff --git a/src/plugins/qmldesigner/qmldesignerplugin.cpp b/src/plugins/qmldesigner/qmldesignerplugin.cpp
+index 61dfb8adf..e4bfd4724 100644
+--- a/src/plugins/qmldesigner/qmldesignerplugin.cpp
++++ b/src/plugins/qmldesigner/qmldesignerplugin.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+ 
+ #include "qmldesignerplugin.h"
++#include <QElapsedTimer>
+ #include "qmldesignertr.h"
+ 
+ #include "coreplugin/iwizardfactory.h"
+diff --git a/src/plugins/texteditor/syntaxhighlighter.cpp b/src/plugins/texteditor/syntaxhighlighter.cpp
+index 5e1d8c670..6c08e85f6 100644
+--- a/src/plugins/texteditor/syntaxhighlighter.cpp
++++ b/src/plugins/texteditor/syntaxhighlighter.cpp
+@@ -2,6 +2,7 @@
+ // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+ 
+ #include "syntaxhighlighter.h"
++#include <QElapsedTimer>
+ #include "textdocumentlayout.h"
+ #include "texteditorsettings.h"
+ #include "fontsettings.h"
