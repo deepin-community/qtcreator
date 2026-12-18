@@ -1,10 +1,23 @@
-Description: Include QElapsedTimer in the terminal paint path
-Qt 6.12 no longer provides a transitive QElapsedTimer declaration here.
-Include the header directly so terminalview.cpp compiles.
+Description: Include QElapsedTimer where Qt 6.12 dropped the transitive one
+Qt 6.12 headers no longer provide a transitive QElapsedTimer declaration,
+so include the header directly in terminalview.cpp, qprocesstask.cpp and
+gocmdbridge's bridgedfileaccess.cpp to keep them compiling.
 Forwarded: not-needed
 Author: lichenggang <lichenggang@uniontech.com>
-Last-Update: 2026-12-15
+Last-Update: 2026-12-17
 ---
+diff --git a/src/libs/gocmdbridge/client/bridgedfileaccess.cpp b/src/libs/gocmdbridge/client/bridgedfileaccess.cpp
+index 17d3b99fd..0b16169db 100644
+--- a/src/libs/gocmdbridge/client/bridgedfileaccess.cpp
++++ b/src/libs/gocmdbridge/client/bridgedfileaccess.cpp
+@@ -7,6 +7,7 @@
+ #include "cmdbridgetr.h"
+ 
+ #include <QFutureWatcher>
++#include <QElapsedTimer>
+ #include <QLoggingCategory>
+ 
+ Q_LOGGING_CATEGORY(faLog, "qtc.cmdbridge.fileaccess", QtWarningMsg);
 diff --git a/src/libs/solutions/terminal/terminalview.cpp b/src/libs/solutions/terminal/terminalview.cpp
 index c5e72b9f3..d8b72b670 100644
 --- a/src/libs/solutions/terminal/terminalview.cpp

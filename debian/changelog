@@ -1,3 +1,9 @@
+qtcreator (16.0.1-1deepin3) unstable; urgency=medium
+
+  * Include QElapsedTimer in gocmdbridge for Qt 6.12
+
+ -- lichenggang <lichenggang@uniontech.com>  Fri, 18 Dec 2026 10:08:32 +0800
+
 qtcreator (16.0.1-1deepin2) unstable; urgency=medium
 
   * Fix Qt 6.12 Qml and Quick private CMake package discovery
