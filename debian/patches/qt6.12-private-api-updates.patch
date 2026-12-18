@@ -1,0 +1,300 @@
+Description: Adapt to Qt 6.12 private render and array APIs
+Qt 6.12 replaced QSSGRenderNode transform helpers with sceneTransform(),
+renamed the camera projection calculation, and removed the internal
+QArrayDataOps pointer accessor. Port the upstream Qt Creator adaptations
+so the QML puppet and string table compile.
+Forwarded: not-needed
+Author: lichenggang <lichenggang@uniontech.com>
+Last-Update: 2026-12-15
+---
+diff --git a/src/libs/utils/stringtable.cpp b/src/libs/utils/stringtable.cpp
+index 61d49f6ab..6f9e08009 100644
+--- a/src/libs/utils/stringtable.cpp
++++ b/src/libs/utils/stringtable.cpp
+@@ -6,8 +6,6 @@
+ #include "async.h"
+ 
+ #include <QCoreApplication>
+-#include <QDebug>
+-#include <QElapsedTimer>
+ #include <QMutex>
+ #include <QSet>
+ #include <QTimer>
+@@ -20,10 +18,6 @@ using namespace std::chrono;
+ 
+ namespace Utils::StringTable {
+ 
+-enum {
+-    DebugStringTable = 0
+-};
+-
+ static std::atomic_bool s_isScheduled = false;
+ 
+ class StringTablePrivate
+@@ -90,47 +84,18 @@ QTCREATOR_UTILS_EXPORT void scheduleGC()
+         QTimer::singleShot(10s, qApp, [] { stringTable().startGC(); });
+ }
+ 
+-static int bytesSaved = 0;
+-
+-static inline bool isQStringInUse(const QString &string)
+-{
+-    if (DebugStringTable) {
+-        QStringPrivate &data_ptr = const_cast<QString&>(string).data_ptr();
+-        const int ref = data_ptr->d_ptr()->ref_;
+-        bytesSaved += (ref - 1) * string.size();
+-        if (ref > 10)
+-            qDebug() << ref << string.size() << string.left(50);
+-    }
+-    return !string.isDetached();
+-}
+-
+ void StringTablePrivate::GC(QPromise<void> &promise)
+ {
+-    int initialSize = 0;
+-    bytesSaved = 0;
+-    QElapsedTimer timer;
+-    if (DebugStringTable) {
+-        initialSize = m_strings.size();
+-        timer.start();
+-    }
+-
+     // Collect all QStrings which have refcount 1. (One reference in m_strings and nowhere else.)
+     for (QSet<QString>::iterator i = m_strings.begin(); i != m_strings.end();) {
+         if (promise.isCanceled())
+             return;
+ 
+-        if (!isQStringInUse(*i))
++        if (i->isDetached())
+             i = m_strings.erase(i);
+         else
+             ++i;
+     }
+-
+-    if (DebugStringTable) {
+-        const int currentSize = m_strings.size();
+-        qDebug() << "StringTable::GC removed" << initialSize - currentSize
+-                 << "strings in" << timer.elapsed() << "ms, size is now" << currentSize
+-                 << "saved: " << bytesSaved << "bytes";
+-    }
+ }
+ 
+ } // Utils::StringTable
+diff --git a/src/tools/qmlpuppet/qmlpuppet/editor3d/camerageometry.cpp b/src/tools/qmlpuppet/qmlpuppet/editor3d/camerageometry.cpp
+index 2c5987e04..d8361f930 100644
+--- a/src/tools/qmlpuppet/qmlpuppet/editor3d/camerageometry.cpp
++++ b/src/tools/qmlpuppet/qmlpuppet/editor3d/camerageometry.cpp
+@@ -154,7 +154,7 @@ void CameraGeometry::fillVertexData(QByteArray &vertexData, QByteArray &indexDat
+         QRectF rect = m_viewPortRect;
+         if (rect.isNull())
+              rect = QRectF(0, 0, 1000, 1000); // Let's have some visualization for null viewports
+-        camera->calculateGlobalVariables(rect);
++        camera->calculateProjection(rect);
+         m = camera->projection.inverted();
+     }
+ 
+diff --git a/src/tools/qmlpuppet/qmlpuppet/editor3d/generalhelper.cpp b/src/tools/qmlpuppet/qmlpuppet/editor3d/generalhelper.cpp
+index e40b5b2f4..33a4e24a8 100644
+--- a/src/tools/qmlpuppet/qmlpuppet/editor3d/generalhelper.cpp
++++ b/src/tools/qmlpuppet/qmlpuppet/editor3d/generalhelper.cpp
+@@ -357,12 +357,21 @@ QVector4D GeneralHelper::focusNodesToCamera(QQuick3DCamera *camera, float defaul
+                         auto geometry = qobject_cast<SelectionBoxGeometry *>(model->geometry());
+                         if (geometry) {
+                             bounds = geometry->bounds();
++
++                            // Selection boxes manipulate render node parent's transform directly,
++                            // so we can't just use sceneTransform() of the model.
++                            // However, they are always at top level, so we can use local transform
++                            // from the render node's parent.
++                            QMatrix4x4 m;
++                            if (renderModel->parent)
++                                m = renderModel->parent->localTransform;
++                            m *= renderModel->localTransform;
++                            center = m.map(bounds.center());
+                         } else {
+                             const auto &bufferManager(context->bufferManager());
+                             bounds = bufferManager->getModelBounds(renderModel);
++                            center = model->sceneTransform().map(bounds.center());
+                         }
+-
+-                        center = renderModel->globalTransform.map(bounds.center());
+                         const QVector3D e = bounds.extents();
+                         const QVector3D s = model->sceneScale();
+                         qreal maxScale = qSqrt(qreal(s.x() * s.x() + s.y() * s.y() + s.z() * s.z()));
+diff --git a/src/tools/qmlpuppet/qmlpuppet/editor3d/mousearea3d.cpp b/src/tools/qmlpuppet/qmlpuppet/editor3d/mousearea3d.cpp
+index de6737c39..8506fb1a4 100644
+--- a/src/tools/qmlpuppet/qmlpuppet/editor3d/mousearea3d.cpp
++++ b/src/tools/qmlpuppet/qmlpuppet/editor3d/mousearea3d.cpp
+@@ -808,8 +808,7 @@ QVector3D MouseArea3D::getMousePosInPlane(const MouseArea3D *helper,
+     const DoubleVec3D rayPos0 = m_view3D->mapTo3DScene(mousePos1.toVec3());
+     DoubleVec3D rayPos1;
+     if (qobject_cast<QQuick3DOrthographicCamera *>(m_view3D->camera())) {
+-        if (auto cameraNode = static_cast<QSSGRenderCamera *>(QQuick3DObjectPrivate::get(m_view3D->camera())->spatialNode))
+-            rayPos1 = rayPos0 - rayPos0.length() * DoubleVec3D(cameraNode->getDirection());
++        rayPos1 = rayPos0 - rayPos0.length() * DoubleVec3D(getDirection(m_view3D->camera()));
+     } else {
+         DoubleVec3D dir;
+         DoubleVec3D camPos = m_view3D->camera()->scenePosition();
+@@ -1030,6 +1029,15 @@ QVector3D MouseArea3D::getNormal() const
+     return QVector3D(dataPtr[8], dataPtr[9], dataPtr[10]).normalized();
+ }
+ 
++QVector3D MouseArea3D::getDirection(const QQuick3DNode *node) const
++{
++    const QMatrix4x4 m = node->sceneTransform();
++    const float *dataPtr(m.data());
++    QVector3D retval(dataPtr[8], dataPtr[9], dataPtr[10]);
++    retval.normalize();
++    return retval;
++}
++
+ QVector3D MouseArea3D::getCameraToNodeDir(QQuick3DNode *node) const
+ {
+     QVector3D dir;
+@@ -1037,8 +1045,7 @@ QVector3D MouseArea3D::getCameraToNodeDir(QQuick3DNode *node) const
+         // We need to do a cast here to be compatible with Qt 5.x.
+         // From Qt 6.2 the type can be read from the node directly.
+         if (qobject_cast<QQuick3DOrthographicCamera *>(m_view3D->camera())) {
+-            if (auto renderCamera = QQuick3DObjectPrivate::get(m_view3D->camera())->spatialNode)
+-                dir -= static_cast<QSSGRenderCamera *>(renderCamera)->getDirection();
++            dir -= getDirection(m_view3D->camera());
+         } else {
+             QVector3D camPos = m_view3D->camera()->scenePosition();
+             QVector3D nodePos = pivotScenePosition(node);
+diff --git a/src/tools/qmlpuppet/qmlpuppet/editor3d/mousearea3d.h b/src/tools/qmlpuppet/qmlpuppet/editor3d/mousearea3d.h
+index 8d705c6eb..49a61bdfa 100644
+--- a/src/tools/qmlpuppet/qmlpuppet/editor3d/mousearea3d.h
++++ b/src/tools/qmlpuppet/qmlpuppet/editor3d/mousearea3d.h
+@@ -135,6 +135,7 @@ private:
+     void setDragging(bool enable);
+     void setHovering(bool enable);
+     QVector3D getNormal() const;
++    QVector3D getDirection(const QQuick3DNode *node) const;
+     QVector3D getCameraToNodeDir(QQuick3DNode *node) const;
+ 
+     Q_DISABLE_COPY(MouseArea3D)
+diff --git a/src/tools/qmlpuppet/qmlpuppet/editor3d/selectionboxgeometry.cpp b/src/tools/qmlpuppet/qmlpuppet/editor3d/selectionboxgeometry.cpp
+index 48e0f9f23..ea453d738 100644
+--- a/src/tools/qmlpuppet/qmlpuppet/editor3d/selectionboxgeometry.cpp
++++ b/src/tools/qmlpuppet/qmlpuppet/editor3d/selectionboxgeometry.cpp
+@@ -195,13 +195,10 @@ void SelectionBoxGeometry::doUpdateGeometry()
+             // to avoid having to reparent the selection box. This has to be done directly on render
+             // nodes.
+             QMatrix4x4 m;
+-            if (targetRN->parent) {
+-                targetRN->parent->calculateGlobalVariables();
+-                m = targetRN->parent->globalTransform;
+-            }
++            if (m_targetNode->parentNode())
++                m = m_targetNode->parentNode()->sceneTransform();
+             rootRN->localTransform = m;
+             rootRN->markDirty(QSSGRenderNode::DirtyFlag::TransformDirty);
+-            rootRN->calculateGlobalVariables();
+         } else if (!m_spatialNodeUpdatePending) {
+             // Necessary spatial nodes do not yet exist. Defer selection box creation one frame.
+             m_spatialNodeUpdatePending = true;
+diff --git a/src/libs/utils/fsengine/fsenginehandler.cpp b/src/libs/utils/fsengine/fsenginehandler.cpp
+index 8242cadc2..d49a65e96 100644
+--- a/src/libs/utils/fsengine/fsenginehandler.cpp
++++ b/src/libs/utils/fsengine/fsenginehandler.cpp
+@@ -51,7 +51,6 @@ public:
+     bool setSize(qint64 size) final;
+     bool caseSensitive() const final;
+     bool isRelativePath() const final;
+-    QStringList entryList(QDir::Filters filters, const QStringList &filterNames) const final;
+     FileFlags fileFlags(FileFlags type) const final;
+     bool setPermissions(uint perms) final;
+     QByteArray id() const final;
+@@ -278,22 +277,6 @@ bool FSEngineImpl::isRelativePath() const
+     return false;
+ }
+ 
+-QStringList FSEngineImpl::entryList(QDir::Filters filters, const QStringList &filterNames) const
+-{
+-    QStringList result;
+-    m_filePath.iterateDirectory(
+-        [&result](const FilePath &p, const FilePathInfo &fi) {
+-            result.append(p.toFSPathString());
+-            g_filePathInfoCache
+-                .cache(p,
+-                       new FilePathInfoCache::CachedData{fi,
+-                                                         QDateTime::currentDateTime().addSecs(60)});
+-            return IterationPolicy::Continue;
+-        },
+-        {filterNames, filters});
+-    return result;
+-}
+-
+ QAbstractFileEngine::FileFlags FSEngineImpl::fileFlags(FileFlags type) const
+ {
+     Q_UNUSED(type);
+diff --git a/src/tools/qmlpuppet/qmlpuppet/instances/qt5bakelightsnodeinstanceserver.cpp b/src/tools/qmlpuppet/qmlpuppet/instances/qt5bakelightsnodeinstanceserver.cpp
+index 770eabdaa..2d2bcc6aa 100644
+--- a/src/tools/qmlpuppet/qmlpuppet/instances/qt5bakelightsnodeinstanceserver.cpp
++++ b/src/tools/qmlpuppet/qmlpuppet/instances/qt5bakelightsnodeinstanceserver.cpp
+@@ -96,6 +96,7 @@ void Qt5BakeLightsNodeInstanceServer::bakeLights()
+         return;
+     }
+ 
++#if QT_VERSION < QT_VERSION_CHECK(6, 10, 0)
+     QQuick3DLightmapBaker::Callback callback = [this](QQuick3DLightmapBaker::BakingStatus status,
+             std::optional<QString> msg, QQuick3DLightmapBaker::BakingControl *) {
+         m_callbackReceived = true;
+@@ -108,7 +109,7 @@ void Qt5BakeLightsNodeInstanceServer::bakeLights()
+             nodeInstanceClient()->flush();
+         } break;
+         case QQuick3DLightmapBaker::BakingStatus::Cancelled:
+-            abort(tr("Baking cancelled."));
++            abort(tr("Baking canceled."));
+             break;
+         case QQuick3DLightmapBaker::BakingStatus::Complete:
+             runDenoiser();
+@@ -119,6 +120,33 @@ void Qt5BakeLightsNodeInstanceServer::bakeLights()
+             break;
+         }
+     };
++#else
++    QQuick3DLightmapBaker::Callback callback = [this](const QVariantMap &data,
++                                                      QQuick3DLightmapBaker::BakingControl *) {
++        m_callbackReceived = true;
++        const QQuick3DLightmapBaker::BakingStatus status
++            = static_cast<QQuick3DLightmapBaker::BakingStatus>(data[QStringLiteral("status")].toInt());
++        QString msg = data.value("message").toString();
++        switch (status) {
++        case QQuick3DLightmapBaker::BakingStatus::Warning:
++        case QQuick3DLightmapBaker::BakingStatus::Error: {
++            nodeInstanceClient()->handlePuppetToCreatorCommand(
++                {PuppetToCreatorCommand::BakeLightsProgress, msg});
++            nodeInstanceClient()->flush();
++        } break;
++        case QQuick3DLightmapBaker::BakingStatus::Cancelled:
++            abort(tr("Baking canceled."));
++            break;
++        case QQuick3DLightmapBaker::BakingStatus::Complete:
++            runDenoiser();
++            break;
++        default:
++            qWarning() << __FUNCTION__ << "Unexpected light baking status received:"
++                       << int(status) << msg;
++            break;
++        }
++    };
++#endif
+ 
+     QQuick3DLightmapBaker *baker = m_view3D->lightmapBaker();
+     baker->bake(callback);
+diff --git a/src/tools/qmlpuppet/qmlpuppet/runner/qmlruntime.cpp b/src/tools/qmlpuppet/qmlpuppet/runner/qmlruntime.cpp
+index 2876339a9..5f39c0b96 100644
+--- a/src/tools/qmlpuppet/qmlpuppet/runner/qmlruntime.cpp
++++ b/src/tools/qmlpuppet/qmlpuppet/runner/qmlruntime.cpp
+@@ -188,8 +188,10 @@ void QmlRuntime::initQmlRunner()
+     }
+ 
+ #if QT_CONFIG(qml_animation)
++#if QT_VERSION < QT_VERSION_CHECK(6, 11, 0)
+     if (m_argParser.isSet("slow-animations"))
+         QUnifiedTimer::instance()->setSlowModeEnabled(true);
++#endif
+     if (m_argParser.isSet("fixed-animations"))
+         QUnifiedTimer::instance()->setConsistentTiming(true);
+ #endif

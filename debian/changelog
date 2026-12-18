@@ -1,3 +1,27 @@
+qtcreator (16.0.1-1deepin4) unstable; urgency=medium
+
+  * Adapt QFile copies for Qt 6.12
+
+ -- lichenggang <lichenggang@uniontech.com>  Fri, 18 Dec 2026 10:19:52 +0800
+
+qtcreator (16.0.1-1deepin3) unstable; urgency=medium
+
+  * Include QElapsedTimer in gocmdbridge for Qt 6.12
+
+ -- lichenggang <lichenggang@uniontech.com>  Fri, 18 Dec 2026 10:08:32 +0800
+
+qtcreator (16.0.1-1deepin2) unstable; urgency=medium
+
+  * Fix Qt 6.12 Qml and Quick private CMake package discovery
+
+ -- lichenggang <lichenggang@uniontech.com>  Tue, 15 Dec 2026 20:12:23 +0800
+
+qtcreator (16.0.1-1deepin1) unstable; urgency=medium
+
+  * Bump version to 16.0.1-1deepin1
+
+ -- pengfeixx <913890897@qq.com>  Tue, 15 Dec 2026 15:36:10 +0800
+
 qtcreator (16.0.1-1) unstable; urgency=medium
 
   * New upstream release.

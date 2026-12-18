@@ -1,0 +1,25 @@
+Description: Find Qt Qml and Quick private CMake packages for Qt 6.12
+Qt 6.12 no longer exposes private Qml, Quick and Quick3D targets through
+public Qt6 packages. Find the split private packages explicitly when using
+Qt 6.10 or newer.
+Forwarded: not-needed
+Author: lichenggang <lichenggang@uniontech.com>
+Last-Update: 2026-12-15
+---
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index f3c740df2..0b1ac69ad 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -92,6 +92,12 @@ if (QT_VERSION VERSION_GREATER_EQUAL 6.9.0)
+   )
+ endif()
+ 
++if (Qt6_VERSION VERSION_GREATER_EQUAL 6.10.0)
++  find_package(Qt6QmlPrivate ${IDE_QT_VERSION_MIN} REQUIRED NO_MODULE)
++  find_package(Qt6QuickPrivate ${IDE_QT_VERSION_MIN} REQUIRED NO_MODULE)
++  find_package(Qt6Quick3DPrivate ${IDE_QT_VERSION_MIN} REQUIRED NO_MODULE)
++endif()
++
+ # depending on Qt version and compiler version enable or disable Qml Designer
+ # can be overwritten by variable WITH_QMLDESIGNER / QTC_WITH_QMLDESIGNER (env)
+ configure_qml_designer(${Qt6_VERSION})
